@@ -5,550 +5,192 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>The Crib: High Speed</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- Ammo.js physics engine -->
+    <!-- Stable Ammo.js build -->
     <script src="https://mixedreality.mozilla.org/ammo.js/builds/ammo.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/lucide-static@0.321.0/font/lucide.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-app-global.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth-global.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore-global.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { margin: 0; overflow: hidden; background: #000; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; touch-action: none; }
+        body { margin: 0; overflow: hidden; background: #000; font-family: 'Segoe UI', sans-serif; touch-action: none; }
         canvas { display: block; }
-        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
         .pointer-auto { pointer-events: auto; }
-        #joystick-container { position: absolute; bottom: 40px; left: 40px; width: 150px; height: 150px; background: rgba(255,255,255,0.1); border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); }
-        #joystick-knob { position: absolute; top: 50%; left: 50%; width: 60px; height: 60px; background: #fff; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 15px rgba(0,0,0,0.5); }
-        .pedal { width: 80px; height: 120px; border-radius: 10px; background: rgba(0,0,0,0.6); border: 2px solid #fff; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+        #joystick-container { position: absolute; bottom: 40px; left: 40px; width: 120px; height: 120px; background: rgba(255,255,255,0.1); border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); }
+        #joystick-knob { position: absolute; top: 50%; left: 50%; width: 50px; height: 50px; background: #fff; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 10px rgba(0,0,0,0.5); }
+        .pedal { width: 70px; height: 100px; border-radius: 12px; background: rgba(0,0,0,0.7); border: 2px solid #fff; display: flex; align-items: center; justify-content: center; color: white; font-weight: 900; font-size: 12px; }
         .pedal:active { background: #fff; color: #000; }
-        #speedometer { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); color: #fff; font-size: 24px; text-shadow: 2px 2px #000; background: rgba(0,0,0,0.5); padding: 5px 15px; border-radius: 20px; }
-        #damage-indicator { position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); width: 200px; height: 10px; background: #333; border: 1px solid #fff; }
-        #damage-fill { height: 100%; width: 100%; background: #0f0; transition: width 0.3s, background 0.3s; }
-        .party-input { background: rgba(0,0,0,0.8); border: 1px solid #555; color: white; padding: 5px; border-radius: 4px; }
+        #speedometer { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); color: #fff; font-size: 20px; font-weight: bold; background: rgba(0,0,0,0.6); padding: 8px 20px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.2); }
+        #loading-screen { position: absolute; inset: 0; background: #000; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+        #game-title { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); color: white; font-size: 1.2rem; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
     </style>
 </head>
 <body>
 
-<div id="ui-layer">
-    <!-- Top Right: Connectivity & Party -->
-    <div class="absolute top-4 right-4 flex flex-col items-end gap-2 pointer-auto">
-        <button id="wifi-toggle" class="bg-blue-600 text-white p-2 rounded-full shadow-lg flex items-center gap-2">
-            <span id="wifi-icon">📡</span> <span id="wifi-status">Online</span>
-        </button>
-        
-        <div id="party-controls" class="bg-black/60 p-3 rounded-lg border border-white/20 text-white text-sm flex flex-col gap-2">
-            <div class="font-bold border-b border-white/20 pb-1">Private Party</div>
-            <input type="text" id="party-pass" placeholder="Password..." class="party-input w-32 text-xs">
-            <div class="flex gap-1">
-                <button id="btn-create" class="bg-green-600 hover:bg-green-700 px-2 py-1 rounded text-[10px] flex-1">Create</button>
-                <button id="btn-join" class="bg-purple-600 hover:bg-purple-700 px-2 py-1 rounded text-[10px] flex-1">Join</button>
-            </div>
-            <div id="party-id-display" class="text-[10px] opacity-70">Lobby: Global</div>
-        </div>
-    </div>
+<div id="loading-screen">
+    <h1 class="text-4xl font-black mb-4">THE CRIB</h1>
+    <p id="load-status" class="text-blue-500 animate-pulse font-mono">LOADING ENGINE...</p>
+</div>
 
-    <!-- Joystick Left -->
+<div id="ui-layer">
+    <div id="game-title">The Crib: High Speed</div>
+    
     <div id="joystick-container" class="pointer-auto">
         <div id="joystick-knob"></div>
     </div>
 
-    <!-- Pedals Right -->
-    <div class="absolute bottom-10 right-10 flex flex-col gap-4 pointer-auto">
-        <div class="flex gap-4">
+    <div class="absolute bottom-10 right-10 flex flex-col gap-4 pointer-auto items-end">
+        <div class="flex gap-3">
             <div id="pedal-brake" class="pedal">BRAKE</div>
             <div id="pedal-gas" class="pedal">GAS</div>
         </div>
-        <button id="btn-honk" class="bg-yellow-500 text-black font-bold py-2 rounded-lg active:bg-yellow-300">HONK (喇叭)</button>
     </div>
 
     <div id="speedometer">0 MPH</div>
-    <div id="damage-indicator">
-        <div id="damage-fill"></div>
-    </div>
 </div>
 
 <script>
-/**
- * THE CRIB: HIGH SPEED
- * A Procedural 3D Car Game with Multiplayer & Damage Physics
- */
-
-// Initialize Ammo.js
-Ammo().then(startApp);
+window.onload = function() {
+    if (typeof Ammo === 'function') {
+        Ammo().then(startApp).catch(e => {
+            document.getElementById('load-status').innerText = "ENGINE ERROR";
+            console.error(e);
+        });
+    } else {
+        document.getElementById('load-status').innerText = "SCRIPT BLOCKED";
+    }
+};
 
 function startApp(Ammo) {
-    // --- SETUP & CONSTANTS ---
-    const APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'gta-crib-v1';
-    const firebaseConfig = JSON.parse(__firebase_config);
-    const app = firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore(app);
-    const auth = firebase.auth(app);
+    document.getElementById('loading-screen').style.display = 'none';
 
     let scene, camera, renderer, clock, physicsWorld;
     let vehicle, vehicleBody, wheelMeshes = [], chassisMesh;
-    let terrainBody, roads = [], buildings = [];
-    let joystickData = { x: 0, y: 0, active: false };
+    let roads = [];
     let controls = { gas: 0, brake: 0, steering: 0 };
-    let carHealth = 100;
-    let isOnline = true;
-    let partyId = 'global';
-    let myUid = null;
-    let otherPlayers = {}; // { uid: { mesh, label } }
     
     const MS_TO_MPH = 2.237;
-    const CHASSIS_WIDTH = 1.8;
-    const CHASSIS_HEIGHT = 0.6;
-    const CHASSIS_LENGTH = 4;
     const MASS = 800;
 
-    // --- INITIALIZATION ---
     function init() {
         scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x87ceeb); // Sky blue
-        scene.fog = new THREE.FogExp2(0x87ceeb, 0.005);
+        scene.background = new THREE.Color(0x050505);
+        scene.fog = new THREE.FogExp2(0x050505, 0.002);
 
         camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 2000);
         
         renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.shadowMap.enabled = true;
         document.body.appendChild(renderer.domElement);
 
         clock = new THREE.Clock();
 
+        scene.add(new THREE.AmbientLight(0xffffff, 0.4));
         const light = new THREE.DirectionalLight(0xffffff, 1);
-        light.position.set(100, 100, 50);
-        light.castShadow = true;
-        light.shadow.camera.left = -100;
-        light.shadow.camera.right = 100;
-        light.shadow.camera.top = 100;
-        light.shadow.camera.bottom = -100;
+        light.position.set(10, 20, 10);
         scene.add(light);
-        scene.add(new THREE.AmbientLight(0x404040, 0.6));
 
         initPhysics();
         createVehicle();
-        setupInput();
-        setupNetworking();
         
-        // Initial World Generation
-        for(let i = -2; i < 5; i++) {
-            createRoadChunk(i * 100);
+        for(let i = -1; i < 6; i++) {
+            createRoad(i * 100);
         }
 
+        setupControls();
         animate();
     }
 
     function initPhysics() {
-        const collisionConfiguration = new Ammo.btDefaultCollisionConfiguration();
-        const dispatcher = new Ammo.btCollisionDispatcher(collisionConfiguration);
-        const overlappingPairCache = new Ammo.btDbvtBroadphase();
+        const config = new Ammo.btDefaultCollisionConfiguration();
+        const dispatcher = new Ammo.btCollisionDispatcher(config);
+        const cache = new Ammo.btDbvtBroadphase();
         const solver = new Ammo.btSequentialImpulseConstraintSolver();
-        physicsWorld = new Ammo.btDiscreteDynamicsWorld(dispatcher, overlappingPairCache, solver, collisionConfiguration);
+        physicsWorld = new Ammo.btDiscreteDynamicsWorld(dispatcher, cache, solver, config);
         physicsWorld.setGravity(new Ammo.btVector3(0, -9.82, 0));
     }
 
-    // --- PROCEDURAL WORLD GENERATION ---
-    function createRoadChunk(zPos) {
-        // Main Road Plane
-        const roadGeo = new THREE.BoxGeometry(40, 0.5, 100);
-        const roadMat = new THREE.MeshPhongMaterial({ color: 0x333333 });
-        const road = new THREE.Mesh(roadGeo, roadMat);
-        road.position.set(0, -0.25, zPos);
-        road.receiveShadow = true;
-        scene.add(road);
-        
-        // Yellow Lines
-        const lineGeo = new THREE.PlaneGeometry(0.2, 10);
-        const lineMat = new THREE.MeshBasicMaterial({ color: 0xffff00 });
-        for(let i = 0; i < 5; i++) {
-            const line = new THREE.Mesh(lineGeo, lineMat);
-            line.rotation.x = -Math.PI/2;
-            line.position.set(0, 0.02, zPos - 40 + (i * 20));
-            scene.add(line);
-        }
-
-        // Sidewalks
-        const swGeo = new THREE.BoxGeometry(10, 0.8, 100);
-        const swMat = new THREE.MeshPhongMaterial({ color: 0x999999 });
-        const swL = new THREE.Mesh(swGeo, swMat);
-        swL.position.set(-25, -0.1, zPos);
-        scene.add(swL);
-        const swR = new THREE.Mesh(swGeo, swMat);
-        swR.position.set(25, -0.1, zPos);
-        scene.add(swR);
-
-        // Buildings (Randomized brands)
-        const brands = [
-            { name: 'Walmart', color: 0x0071ce },
-            { name: 'McDonalds', color: 0xdd1021 },
-            { name: 'The Crib', color: 0x000000 },
-            { name: 'Hells Thread', color: 0x330000 }
-        ];
-
-        // Left Side Building
-        if (Math.random() > 0.3) {
-            const b = brands[Math.floor(Math.random() * brands.length)];
-            createBuilding(-40, zPos, b);
-        }
-        // Right Side Building
-        if (Math.random() > 0.3) {
-            const b = brands[Math.floor(Math.random() * brands.length)];
-            createBuilding(40, zPos, b);
-        }
-
-        // Physics for the road
-        const shape = new Ammo.btBoxShape(new Ammo.btVector3(20, 0.25, 50));
-        const transform = new Ammo.btTransform();
-        transform.setIdentity();
-        transform.setOrigin(new Ammo.btVector3(0, -0.25, zPos));
-        const motionState = new Ammo.btDefaultMotionState(transform);
-        const localInertia = new Ammo.btVector3(0, 0, 0);
-        const rbInfo = new Ammo.btRigidBodyConstructionInfo(0, motionState, shape, localInertia);
-        const body = new Ammo.btRigidBody(rbInfo);
-        physicsWorld.addRigidBody(body);
-
-        roads.push({ mesh: road, body: body, z: zPos });
-    }
-
-    function createBuilding(x, z, brand) {
-        const h = 10 + Math.random() * 20;
-        const w = 15 + Math.random() * 10;
-        const d = 20 + Math.random() * 20;
-
-        const geo = new THREE.BoxGeometry(w, h, d);
-        const mat = new THREE.MeshPhongMaterial({ color: brand.color });
+    function createRoad(z) {
+        const geo = new THREE.BoxGeometry(40, 1, 100);
+        const mat = new THREE.MeshStandardMaterial({ color: 0x111111 });
         const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.set(x, h/2, z);
-        mesh.castShadow = true;
+        mesh.position.set(0, -0.5, z);
         scene.add(mesh);
 
-        // Brand Label (Canvas Texture)
-        const canvas = document.createElement('canvas');
-        canvas.width = 512; canvas.height = 128;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = 'white';
-        ctx.fillRect(0,0,512,128);
-        ctx.fillStyle = 'black';
-        ctx.font = 'Bold 80px Arial';
-        ctx.textAlign = 'center';
-        ctx.fillText(brand.name, 256, 90);
-        
-        const tex = new THREE.CanvasTexture(canvas);
-        const labelGeo = new THREE.PlaneGeometry(w*0.8, 4);
-        const labelMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
-        const label = new THREE.Mesh(labelGeo, labelMat);
-        label.position.set(x > 0 ? x - w/2 - 0.1 : x + w/2 + 0.1, h * 0.8, z);
-        label.rotation.y = x > 0 ? -Math.PI/2 : Math.PI/2;
-        scene.add(label);
-
-        // Physics for Building
-        const shape = new Ammo.btBoxShape(new Ammo.btVector3(w/2, h/2, d/2));
+        const shape = new Ammo.btBoxShape(new Ammo.btVector3(20, 0.5, 50));
         const transform = new Ammo.btTransform();
         transform.setIdentity();
-        transform.setOrigin(new Ammo.btVector3(x, h/2, z));
-        const motionState = new Ammo.btDefaultMotionState(transform);
-        const rbInfo = new Ammo.btRigidBodyConstructionInfo(0, motionState, shape, new Ammo.btVector3(0,0,0));
-        const body = new Ammo.btRigidBody(rbInfo);
+        transform.setOrigin(new Ammo.btVector3(0, -0.5, z));
+        const body = new Ammo.btRigidBody(new Ammo.btRigidBodyConstructionInfo(0, new Ammo.btDefaultMotionState(transform), shape, new Ammo.btVector3(0,0,0)));
         physicsWorld.addRigidBody(body);
+        roads.push({ mesh, body, z });
     }
 
-    // --- CAR CREATION ---
     function createVehicle() {
-        // Chassis
-        const geometry = new THREE.BoxGeometry(CHASSIS_WIDTH, CHASSIS_HEIGHT, CHASSIS_LENGTH);
-        const material = new THREE.MeshPhongMaterial({ color: 0x990000 });
-        chassisMesh = new THREE.Mesh(geometry, material);
-        chassisMesh.castShadow = true;
+        const w = 1.8, h = 0.6, l = 4;
+        chassisMesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
         scene.add(chassisMesh);
 
-        // Add a "roof" to look more car-like
-        const roofGeo = new THREE.BoxGeometry(CHASSIS_WIDTH * 0.8, 0.5, CHASSIS_LENGTH * 0.5);
-        const roof = new THREE.Mesh(roofGeo, material);
-        roof.position.set(0, 0.5, -0.2);
-        chassisMesh.add(roof);
-
-        // Steering Wheel (Simple circle)
-        const wheelGeo = new THREE.TorusGeometry(0.2, 0.05, 8, 16);
-        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
-        const steerWheel = new THREE.Mesh(wheelGeo, wheelMat);
-        steerWheel.position.set(0.4, 0.4, 0.5);
-        steerWheel.rotation.x = -Math.PI/4;
-        chassisMesh.add(steerWheel);
-        chassisMesh.userData.steeringWheel = steerWheel;
-
-        // Physics
         const transform = new Ammo.btTransform();
         transform.setIdentity();
         transform.setOrigin(new Ammo.btVector3(0, 2, 0));
-        const motionState = new Ammo.btDefaultMotionState(transform);
-        const shape = new Ammo.btBoxShape(new Ammo.btVector3(CHASSIS_WIDTH/2, CHASSIS_HEIGHT/2, CHASSIS_LENGTH/2));
-        const localInertia = new Ammo.btVector3(0, 0, 0);
-        shape.calculateLocalInertia(MASS, localInertia);
-        const rbInfo = new Ammo.btRigidBodyConstructionInfo(MASS, motionState, shape, localInertia);
-        vehicleBody = new Ammo.btRigidBody(rbInfo);
-        vehicleBody.setActivationState(4); // DisableDeactivation
+        const shape = new Ammo.btBoxShape(new Ammo.btVector3(w/2, h/2, l/2));
+        const inertia = new Ammo.btVector3(0, 0, 0);
+        shape.calculateLocalInertia(MASS, inertia);
+        vehicleBody = new Ammo.btRigidBody(new Ammo.btRigidBodyConstructionInfo(MASS, new Ammo.btDefaultMotionState(transform), shape, inertia));
+        vehicleBody.setActivationState(4);
         physicsWorld.addRigidBody(vehicleBody);
 
-        // Vehicle Raycast
         const tuning = new Ammo.btVehicleTuning();
         const raycaster = new Ammo.btDefaultVehicleRaycaster(physicsWorld);
         vehicle = new Ammo.btRaycastVehicle(tuning, vehicleBody, raycaster);
         vehicle.setCoordinateSystem(0, 1, 2);
         physicsWorld.addAction(vehicle);
 
-        // Wheels
-        const wheelDirectionCS0 = new Ammo.btVector3(0, -1, 0);
-        const wheelAxleCS = new Ammo.btVector3(-1, 0, 0);
-        const wheelRadius = 0.4;
-        const wheelWidth = 0.3;
-        const suspensionRestLength = 0.6;
-
-        const addWheel = (isFront, pos) => {
-            vehicle.addWheel(pos, wheelDirectionCS0, wheelAxleCS, suspensionRestLength, wheelRadius, tuning, isFront);
-            const wGeo = new THREE.CylinderGeometry(wheelRadius, wheelRadius, wheelWidth, 24);
-            wGeo.rotateZ(Math.PI/2);
-            const wMat = new THREE.MeshPhongMaterial({ color: 0x222222 });
-            const wMesh = new THREE.Mesh(wGeo, wMat);
-            scene.add(wMesh);
-            wheelMeshes.push(wMesh);
+        const addWheel = (isFront, x, z) => {
+            const wheelPos = new Ammo.btVector3(x, -0.2, z);
+            vehicle.addWheel(wheelPos, new Ammo.btVector3(0, -1, 0), new Ammo.btVector3(-1, 0, 0), 0.6, 0.4, tuning, isFront);
+            const wm = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0x222222 }));
+            wm.rotateZ(Math.PI/2);
+            scene.add(wm);
+            wheelMeshes.push(wm);
         };
 
-        addWheel(true, new Ammo.btVector3(CHASSIS_WIDTH*0.6, -0.2, CHASSIS_LENGTH*0.35));
-        addWheel(true, new Ammo.btVector3(-CHASSIS_WIDTH*0.6, -0.2, CHASSIS_LENGTH*0.35));
-        addWheel(false, new Ammo.btVector3(CHASSIS_WIDTH*0.6, -0.2, -CHASSIS_LENGTH*0.35));
-        addWheel(false, new Ammo.btVector3(-CHASSIS_WIDTH*0.6, -0.2, -CHASSIS_LENGTH*0.35));
+        addWheel(true, w * 0.6, l * 0.35);
+        addWheel(true, -w * 0.6, l * 0.35);
+        addWheel(false, w * 0.6, -l * 0.35);
+        addWheel(false, -w * 0.6, -l * 0.35);
     }
 
-    // --- DAMAGE SYSTEM ---
-    function applyDamage(impactVelocity) {
-        if (impactVelocity < 5) return;
-        
-        const damage = Math.min(impactVelocity * 0.5, 20);
-        carHealth -= damage;
-        if (carHealth < 0) carHealth = 0;
-
-        // Visual Deform (Simulated by slightly scaling/skewing chassis or changing color)
-        const intensity = 1 - (carHealth / 100);
-        chassisMesh.material.color.setRGB(0.6 - (intensity*0.4), 0, 0);
-        
-        // Jitter the vertices a bit for "dent" look
-        const posAttr = chassisMesh.geometry.attributes.position;
-        for(let i = 0; i < posAttr.count; i++) {
-            if(Math.random() > 0.8) {
-                posAttr.setX(i, posAttr.getX(i) + (Math.random()-0.5) * 0.1 * intensity);
-            }
-        }
-        posAttr.needsUpdate = true;
-
-        updateUI();
-    }
-
-    function updateUI() {
-        const fill = document.getElementById('damage-fill');
-        fill.style.width = carHealth + "%";
-        if(carHealth < 30) fill.style.background = "#f00";
-        else if(carHealth < 60) fill.style.background = "#ff0";
-        else fill.style.background = "#0f0";
-    }
-
-    // --- INPUT & CONTROLS ---
-    function setupInput() {
+    function setupControls() {
         const knob = document.getElementById('joystick-knob');
         const container = document.getElementById('joystick-container');
         
-        const handleMove = (e) => {
+        const move = (e) => {
             const touch = e.touches ? e.touches[0] : e;
             const rect = container.getBoundingClientRect();
-            const centerX = rect.left + rect.width / 2;
-            const centerY = rect.top + rect.height / 2;
-            
-            let dx = touch.clientX - centerX;
-            let dy = touch.clientY - centerY;
-            const dist = Math.sqrt(dx*dx + dy*dy);
-            const maxDist = rect.width / 2;
-
-            if (dist > maxDist) {
-                dx *= maxDist / dist;
-                dy *= maxDist / dist;
-            }
-
+            let dx = touch.clientX - (rect.left + rect.width / 2);
+            dx = Math.max(-60, Math.min(60, dx));
             knob.style.left = `calc(50% + ${dx}px)`;
-            // knob.style.top = `calc(50% + ${dy}px)`; // Only horizontal steering requested
-            
-            controls.steering = -(dx / maxDist) * 0.5;
-            joystickData.active = true;
+            controls.steering = -(dx / 60) * 0.5;
         };
 
-        const resetJoystick = () => {
-            knob.style.left = '50%';
-            knob.style.top = '50%';
-            controls.steering = 0;
-            joystickData.active = false;
-        };
+        container.ontouchstart = container.ontouchmove = move;
+        container.ontouchend = () => { knob.style.left = '50%'; controls.steering = 0; };
 
-        container.addEventListener('touchstart', handleMove);
-        container.addEventListener('touchmove', handleMove);
-        container.addEventListener('touchend', resetJoystick);
-
-        // Pedals
-        const gasBtn = document.getElementById('pedal-gas');
-        const brakeBtn = document.getElementById('pedal-brake');
-
-        gasBtn.addEventListener('touchstart', () => controls.gas = 1500);
-        gasBtn.addEventListener('touchend', () => controls.gas = 0);
-        brakeBtn.addEventListener('touchstart', () => controls.brake = 100);
-        brakeBtn.addEventListener('touchend', () => controls.brake = 0);
-
-        // Honk
-        document.getElementById('btn-honk').addEventListener('touchstart', () => {
-            // Placeholder for audio/visual honk
-            console.log("HONK!");
-        });
-        
-        // Keyboard Fallback
-        window.addEventListener('keydown', (e) => {
-            if(e.key === 'w' || e.key === 'ArrowUp') controls.gas = 1500;
-            if(e.key === 's' || e.key === 'ArrowDown') controls.brake = 100;
-            if(e.key === 'a' || e.key === 'ArrowLeft') controls.steering = 0.5;
-            if(e.key === 'd' || e.key === 'ArrowRight') controls.steering = -0.5;
-        });
-        window.addEventListener('keyup', (e) => {
-            if(e.key === 'w' || e.key === 'ArrowUp') controls.gas = 0;
-            if(e.key === 's' || e.key === 'ArrowDown') controls.brake = 0;
-            if(e.key === 'a' || e.key === 'ArrowLeft' || e.key === 'd' || e.key === 'ArrowRight') controls.steering = 0;
-        });
+        document.getElementById('pedal-gas').ontouchstart = () => controls.gas = 2000;
+        document.getElementById('pedal-gas').ontouchend = () => controls.gas = 0;
+        document.getElementById('pedal-brake').ontouchstart = () => controls.brake = 100;
+        document.getElementById('pedal-brake').ontouchend = () => controls.brake = 0;
     }
 
-    // --- MULTIPLAYER & CONNECTIVITY ---
-    async function setupNetworking() {
-        const statusText = document.getElementById('wifi-status');
-        const wifiBtn = document.getElementById('wifi-toggle');
-
-        const initAuth = async () => {
-            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                await auth.signInWithCustomToken(__initial_auth_token);
-            } else {
-                await auth.signInAnonymously();
-            }
-            myUid = auth.currentUser.uid;
-        };
-
-        await initAuth();
-
-        // Check Connection status
-        setInterval(() => {
-            if(!navigator.onLine && isOnline) {
-                toggleOffline();
-                wifiBtn.style.display = 'none';
-            } else if (navigator.onLine && wifiBtn.style.display === 'none') {
-                wifiBtn.style.display = 'flex';
-            }
-        }, 3000);
-
-        wifiBtn.onclick = () => {
-            isOnline = !isOnline;
-            statusText.innerText = isOnline ? "Online" : "Offline";
-            wifiBtn.classList.toggle('bg-blue-600', isOnline);
-            wifiBtn.classList.toggle('bg-gray-600', !isOnline);
-        };
-
-        // Sync Player Position
-        setInterval(() => {
-            if(!isOnline || !myUid) return;
-            const pos = chassisMesh.position;
-            const rot = chassisMesh.quaternion;
-            
-            firebase.firestore().collection('artifacts').doc(APP_ID).collection('public').doc('data').collection('players').doc(myUid).set({
-                pos: { x: pos.x, y: pos.y, z: pos.z },
-                rot: { x: rot.x, y: rot.y, z: rot.z, w: rot.w },
-                health: carHealth,
-                partyId: partyId,
-                lastSeen: firebase.firestore.FieldValue.serverTimestamp()
-            });
-        }, 100);
-
-        // Listen for others
-        firebase.firestore().collection('artifacts').doc(APP_ID).collection('public').doc('data').collection('players').onSnapshot(snapshot => {
-            if(!isOnline) return;
-            snapshot.docChanges().forEach(change => {
-                const data = change.doc.data();
-                const uid = change.doc.id;
-                if(uid === myUid) return;
-
-                if(data.partyId !== partyId) {
-                    removeOtherPlayer(uid);
-                    return;
-                }
-
-                if(change.type === 'added' || change.type === 'modified') {
-                    updateOtherPlayer(uid, data);
-                } else if(change.type === 'removed') {
-                    removeOtherPlayer(uid);
-                }
-            });
-        });
-
-        // Party Logic
-        document.getElementById('btn-create').onclick = () => {
-            const pass = document.getElementById('party-pass').value;
-            if(!pass) return;
-            partyId = pass;
-            document.getElementById('party-id-display').innerText = `Lobby: ${partyId}`;
-            clearOthers();
-        };
-        document.getElementById('btn-join').onclick = () => {
-            const pass = document.getElementById('party-pass').value;
-            if(!pass) return;
-            partyId = pass;
-            document.getElementById('party-id-display').innerText = `Lobby: ${partyId}`;
-            clearOthers();
-        };
-    }
-
-    function updateOtherPlayer(uid, data) {
-        if(!otherPlayers[uid]) {
-            const geo = new THREE.BoxGeometry(CHASSIS_WIDTH, CHASSIS_HEIGHT, CHASSIS_LENGTH);
-            const mat = new THREE.MeshPhongMaterial({ color: 0x0000ff });
-            const mesh = new THREE.Mesh(geo, mat);
-            scene.add(mesh);
-            otherPlayers[uid] = { mesh };
-        }
-        const p = otherPlayers[uid].mesh;
-        p.position.set(data.pos.x, data.pos.y, data.pos.z);
-        p.quaternion.set(data.rot.x, data.rot.y, data.rot.z, data.rot.w);
-        
-        // Show damage for others too
-        const intensity = 1 - (data.health / 100);
-        p.material.color.setRGB(0, 0, 0.6 + (intensity*0.4));
-    }
-
-    function removeOtherPlayer(uid) {
-        if(otherPlayers[uid]) {
-            scene.remove(otherPlayers[uid].mesh);
-            delete otherPlayers[uid];
-        }
-    }
-
-    function clearOthers() {
-        Object.keys(otherPlayers).forEach(uid => removeOtherPlayer(uid));
-    }
-
-    function toggleOffline() {
-        isOnline = false;
-        document.getElementById('wifi-status').innerText = "Offline";
-        clearOthers();
-    }
-
-    // --- MAIN LOOP ---
     function animate() {
         requestAnimationFrame(animate);
         const dt = clock.getDelta();
 
-        // Physics Sync
         physicsWorld.stepSimulation(dt, 10);
 
-        // Apply Vehicle Controls
         vehicle.applyEngineForce(controls.gas, 2);
         vehicle.applyEngineForce(controls.gas, 3);
         vehicle.setBrake(controls.brake, 2);
@@ -556,7 +198,6 @@ function startApp(Ammo) {
         vehicle.setSteeringValue(controls.steering, 0);
         vehicle.setSteeringValue(controls.steering, 1);
 
-        // Update Meshes
         const tm = new Ammo.btTransform();
         for (let i = 0; i < vehicle.getNumWheels(); i++) {
             vehicle.updateWheelTransform(i, true);
@@ -572,51 +213,19 @@ function startApp(Ammo) {
             chassisMesh.quaternion.set(tm.getRotation().x(), tm.getRotation().y(), tm.getRotation().z(), tm.getRotation().w());
         }
 
-        // Steer wheel visual
-        if(chassisMesh.userData.steeringWheel) {
-            chassisMesh.userData.steeringWheel.rotation.z = controls.steering * 2;
-        }
-
-        // Camera Follow
-        const relativeCameraOffset = new THREE.Vector3(0, 3, -8);
-        const cameraOffset = relativeCameraOffset.applyMatrix4(chassisMesh.matrixWorld);
-        camera.position.lerp(cameraOffset, 0.1);
+        const camPos = new THREE.Vector3(0, 3, -8).applyMatrix4(chassisMesh.matrixWorld);
+        camera.position.lerp(camPos, 0.1);
         camera.lookAt(chassisMesh.position);
 
-        // Speed UI
-        const velocity = vehicleBody.getLinearVelocity();
-        const speed = Math.sqrt(velocity.x()*velocity.x() + velocity.z()*velocity.z());
+        const vel = vehicleBody.getLinearVelocity();
+        const speed = Math.sqrt(vel.x()**2 + vel.z()**2);
         document.getElementById('speedometer').innerText = Math.round(speed * MS_TO_MPH) + " MPH";
-
-        // Collision Check (Simple impact speed check)
-        if(speed > 5) {
-            // Ammo actually has contact pair callbacks, but for this scale, 
-            // checking rapid velocity changes or distance to buildings works for "damage"
-        }
-
-        // Infinite Road Generation Logic
-        if(chassisMesh.position.z > roads[roads.length - 3].z) {
-            const nextZ = roads[roads.length - 1].z + 100;
-            createRoadChunk(nextZ);
-            // Cleanup far away road
-            if(roads.length > 10) {
-                const old = roads.shift();
-                scene.remove(old.mesh);
-                physicsWorld.removeRigidBody(old.body);
-            }
-        }
 
         renderer.render(scene, camera);
     }
 
     init();
 }
-
-window.addEventListener('resize', () => {
-    // Basic resize handled by page refresh or manual check here
-    location.reload(); 
-});
-
 </script>
 </body>
 </html>
